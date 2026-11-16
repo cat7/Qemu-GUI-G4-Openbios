@@ -244,8 +244,8 @@ class Options(unittest.TestCase):
     def test_no_scsi_no_floppy_options_exist(self):
         """There is nothing in this module that could emit either: the
         machine has neither (see the module docstring's ground truth)."""
-        src = (HERE.parent / "qemugui" / "mac99_command.py").read_text()
-        src_model = (HERE.parent / "qemugui" / "mac99_model.py").read_text()
+        src = (HERE.parent / "qemugui" / "mac99_command.py").read_text(encoding="utf-8")
+        src_model = (HERE.parent / "qemugui" / "mac99_model.py").read_text(encoding="utf-8")
         for gone in ("scsi-hd", "scsi-cd", "swim3", "SCSI_IDS", "Floppy"):
             self.assertNotIn(gone, src)
             self.assertNotIn(gone, src_model)
@@ -783,7 +783,7 @@ class NothingIsChosenForYou(unittest.TestCase):
 
     def test_there_is_no_system_type_left(self):
         self.assertFalse(hasattr(Machine(), "system"))
-        src = (HERE.parent / "qemugui" / "mac99_ui_machine.py").read_text()
+        src = (HERE.parent / "qemugui" / "mac99_ui_machine.py").read_text(encoding="utf-8")
         for gone in ("System:", "system_var", "_system_chosen"):
             self.assertNotIn(gone, src, gone)
 
