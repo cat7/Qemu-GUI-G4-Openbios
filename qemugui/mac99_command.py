@@ -37,6 +37,8 @@ PC_BIOS_DIR = "pc-bios"
 NINEP_FSDEV = "hostshare"
 # ndrvloader runs from here, sets the 9P driver on the card, then boots
 NDRVLOADER_ADDR = "0x4000000"
+# per mille of each edge Mac OS X cuts off a tablet's range
+TABLET_INSET = 75
 
 
 def ninep_args(m: Machine, qd: str, platform: str) -> list[str]:
@@ -201,7 +203,7 @@ def build_argv(m: Machine, qemu_dir: str, machine_dir: str,
     if m.share.volume_on:
         argv += ninep_args(m, qd, platform)
     if m.usb_tablet:
-        argv += ["-device", "usb-tablet"]
+        argv += ["-device", f"usb-tablet,axis-inset={TABLET_INSET}"]
     if m.virtio_tablet:
         argv += ["-device", "virtio-tablet-pci"]
     argv += ndrvloader_args(m, qd, platform)

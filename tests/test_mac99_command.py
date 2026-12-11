@@ -576,13 +576,13 @@ class UsbTablet(unittest.TestCase):
         self.assertFalse(m.usb_tablet)
         self.assertFalse(Machine().usb_tablet)
         for platform in ("darwin", "win32"):
-            self.assertNotIn("usb-tablet", command.build_argv(m, "", "/m", platform))
+            self.assertFalse(any("usb-tablet" in a for a in command.build_argv(m, "", "/m", platform)))
 
     def test_on_adds_the_device(self):
         m = self.base()
         m.usb_tablet = True
         for platform in ("darwin", "win32"):
-            self.assertIn(["-device", "usb-tablet"],
+            self.assertIn(["-device", "usb-tablet,axis-inset=75"],
                           pairs(command.build_argv(m, "", "/m", platform)))
 
     def test_saved_and_loaded(self):
@@ -618,7 +618,7 @@ class VirtioTablet(unittest.TestCase):
         m = self.base()
         m.usb_tablet = m.virtio_tablet = True
         argv = pairs(command.build_argv(m, "/q", "/m", "darwin"))
-        self.assertIn(["-device", "usb-tablet"], argv)
+        self.assertIn(["-device", "usb-tablet,axis-inset=75"], argv)
         self.assertIn(["-device", "virtio-tablet-pci"], argv)
 
     def test_saved_and_loaded(self):
