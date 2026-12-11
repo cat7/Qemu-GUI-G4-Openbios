@@ -509,6 +509,7 @@ class Machine:
     audio: str = "default"
     usb_audio: bool = False
     usb_tablet: bool = False
+    virtio_tablet: bool = False   # virtio-tablet-pci; Mac OS 9 driver via ndrvloader
     cd_audio: bool = True          # CD drives play audio discs out of the sound backend
     gpu: Gpu | None = None
     network: Network = field(default_factory=Network)
@@ -538,6 +539,7 @@ class Machine:
             "audio": self.audio,
             "usb_audio": self.usb_audio,
             "usb_tablet": self.usb_tablet,
+            "virtio_tablet": self.virtio_tablet,
             "cd_audio": self.cd_audio,
             "gpu": self.gpu.to_dict() if self.gpu else None,
             "network": self.network.to_dict(),
@@ -575,6 +577,7 @@ class Machine:
             audio=str(d.get("audio", "default")),
             usb_audio=bool(d.get("usb_audio", False)),
             usb_tablet=bool(d.get("usb_tablet", False)),
+            virtio_tablet=bool(d.get("virtio_tablet", False)),
             cd_audio=bool(d.get("cd_audio", True)),
             gpu=Gpu.from_dict(d.get("gpu")),
             network=Network.from_dict(d.get("network")),
@@ -767,6 +770,13 @@ def validate(m: Machine, qemu_dir: str | None, platform: str = paths.HOST_PLATFO
             errors.append("The Mac OS 9 driver for the shared volume does not fit in "
                           "OpenBIOS with the Radeon 9800; use the Rage 128 Pro.")
         if check_files and qemu_dir and not (Path(qemu_dir) / NDRVLOADER).is_file():
+            errors.append(f"{NDRVLOADER} is missing next to the emulator.")
+    if m.virtio_tablet:
+        if m.gpu and m.gpu.model == "radeon9800":
+            errors.append("The Mac OS 9 driver for the virtio tablet does not fit in "
+                          "OpenBIOS with the Radeon 9800; use the Rage 128 Pro.")
+        if (check_files and qemu_dir and not share.os9_driver_on
+                and not (Path(qemu_dir) / NDRVLOADER).is_file()):
             errors.append(f"{NDRVLOADER} is missing next to the emulator.")
 
     for u in m.usb_host_devices:

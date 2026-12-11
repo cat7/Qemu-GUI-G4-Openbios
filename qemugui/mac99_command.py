@@ -47,10 +47,19 @@ def ninep_args(m: Machine, qd: str, platform: str) -> list[str]:
                      "security_model=none,macos_compat=on",
            "-device", f"virtio-9p-pci,fsdev={NINEP_FSDEV},"
                       f"mount_tag={qopt(m.share.volume_name.strip())}"]
-    if m.share.os9_driver_on:
-        out += ["-device", f"loader,addr={NDRVLOADER_ADDR},"
-                           f"file={qopt(_path(model.NDRVLOADER, qd, platform))}"]
     return out
+
+
+def loads_ndrvloader(m: Machine) -> bool:
+    """OpenBIOS loads the Mac OS 9 virtio drivers (9P volume, tablet)."""
+    return m.share.os9_driver_on or m.virtio_tablet
+
+
+def ndrvloader_args(m: Machine, qd: str, platform: str) -> list[str]:
+    if not loads_ndrvloader(m):
+        return []
+    return ["-device", f"loader,addr={NDRVLOADER_ADDR},"
+                       f"file={qopt(_path(model.NDRVLOADER, qd, platform))}"]
 
 
 def _path(p: str, base: str, platform: str) -> str:
@@ -137,7 +146,7 @@ def prom_env_tokens(m: Machine) -> list[str]:
         out += ["-prom-env", f"boot-device={pe.boot_device.strip()}"]
     if pe.boot_args.strip():
         out += ["-prom-env", f"boot-args={pe.boot_args.strip()}"]
-    if m.share.os9_driver_on:
+    if loads_ndrvloader(m):
         out += ["-prom-env", "boot-command=init-program go"]
     return out
 
@@ -193,6 +202,9 @@ def build_argv(m: Machine, qemu_dir: str, machine_dir: str,
         argv += ninep_args(m, qd, platform)
     if m.usb_tablet:
         argv += ["-device", "usb-tablet"]
+    if m.virtio_tablet:
+        argv += ["-device", "virtio-tablet-pci"]
+    argv += ndrvloader_args(m, qd, platform)
     if m.midi.enabled:
         # the modem port (ESCC A), for the bridge in midi.py
         argv += ["-serial", f"tcp:127.0.0.1:{m.midi.port},server=on,wait=off"]

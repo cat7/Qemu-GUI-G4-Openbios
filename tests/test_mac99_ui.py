@@ -414,6 +414,15 @@ class UsbAudioCheckbox(unittest.TestCase):
         self.assertFalse(ed.usb_tablet_var.get())
         self.assertFalse(ed.collect().usb_tablet)
 
+    def test_virtio_tablet_loads_and_collects(self):
+        ed = self._editor(Machine(name="t"))
+        self.assertFalse(ed.collect().virtio_tablet)
+        ed = self._editor(Machine(name="t", virtio_tablet=True))
+        self.assertTrue(ed.virtio_tablet_var.get())
+        self.assertTrue(ed.collect().virtio_tablet)
+        ed.virtio_tablet_var.set(False)
+        self.assertFalse(ed.collect().virtio_tablet)
+
     def test_tablet_loads_and_collects(self):
         ed = self._editor(Machine(name="t", usb_tablet=True))
         self.assertTrue(ed.usb_tablet_var.get())

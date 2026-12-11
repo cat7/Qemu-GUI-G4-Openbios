@@ -592,6 +592,42 @@ class UsbTablet(unittest.TestCase):
         self.assertFalse(Machine.from_dict({"name": "t"}).usb_tablet)
 
 
+class VirtioTablet(unittest.TestCase):
+    def base(self) -> Machine:
+        m = load_fixture("mac99-osx.json")
+        m.extra_args = ""
+        return m
+
+    def test_off_by_default_and_absent(self):
+        m = self.base()
+        self.assertFalse(m.virtio_tablet)
+        argv = command.build_argv(m, "/q", "/m", "darwin")
+        self.assertNotIn("virtio-tablet-pci", argv)
+        self.assertFalse(any("ndrvloader" in a for a in argv))
+
+    def test_on_adds_device_driver_and_boot_command(self):
+        m = self.base()
+        m.virtio_tablet = True
+        for platform in ("darwin", "win32"):
+            argv = command.build_argv(m, "/q", "/m", platform)
+            self.assertIn(["-device", "virtio-tablet-pci"], pairs(argv))
+            self.assertEqual(1, sum("ndrvloader" in a for a in argv))
+            self.assertIn(["-prom-env", "boot-command=init-program go"], pairs(argv))
+
+    def test_usb_tablet_kept_alongside(self):
+        m = self.base()
+        m.usb_tablet = m.virtio_tablet = True
+        argv = pairs(command.build_argv(m, "/q", "/m", "darwin"))
+        self.assertIn(["-device", "usb-tablet"], argv)
+        self.assertIn(["-device", "virtio-tablet-pci"], argv)
+
+    def test_saved_and_loaded(self):
+        m = self.base()
+        m.virtio_tablet = True
+        self.assertTrue(Machine.from_dict(m.to_dict()).virtio_tablet)
+        self.assertFalse(Machine.from_dict({"name": "t"}).virtio_tablet)
+
+
 class UsbAudio(unittest.TestCase):
     """The USB device gets its own backend: on a shared one QEMU's mixer
     advances only as far as the least-advanced voice, and the guest keeps
