@@ -160,6 +160,8 @@ NETWORK_MODES = ("user", "none", "vmnet-bridged", "vmnet-shared", "vmnet-host", 
 # platform each mode is meant for (None = all); "darwin" | "win32"
 NETWORK_MODE_PLATFORM = {"user": None, "none": None, "vmnet-bridged": "darwin",
                          "vmnet-shared": "darwin", "vmnet-host": "darwin", "tap": "win32"}
+# modes that need a newer macOS than the oldest one the GUI runs on
+NETWORK_MODE_MIN_MACOS = {"vmnet-bridged": (10, 15)}
 NETWORK_MODES_WITH_IFNAME = ("vmnet-bridged", "tap")
 NETWORK_MODE_LABELS = {"user": "default (slirp)"}
 
@@ -175,17 +177,45 @@ def network_mode_by_label(label: str) -> str:
     return label
 
 
-def network_modes_for_host(platform: str = HOST_PLATFORM, current: str | None = None) -> list[str]:
+def host_macos_version() -> tuple[int, ...]:
+    """This Mac's macOS version as (major, minor); () off a Mac."""
+    if sys.platform != "darwin":
+        return ()
+    import platform as _platform
+    try:
+        return tuple(int(x) for x in _platform.mac_ver()[0].split(".")[:2])
+    except ValueError:
+        return ()
+
+
+def network_mode_min_macos(mode: str) -> tuple[int, ...] | None:
+    return NETWORK_MODE_MIN_MACOS.get(mode)
+
+
+def network_mode_runs_on(mode: str, platform: str = HOST_PLATFORM,
+                         macos: tuple[int, ...] | None = None) -> bool:
+    """False for a mode this Mac's macOS is too old for."""
+    need = NETWORK_MODE_MIN_MACOS.get(mode)
+    if need is None or platform != "darwin":
+        return True
+    have = host_macos_version() if macos is None else macos
+    return not have or have >= need
+
+
+def network_modes_for_host(platform: str = HOST_PLATFORM, current: str | None = None,
+                           macos: tuple[int, ...] | None = None) -> list[str]:
     """Modes the editor offers on *platform*, plus whatever the record holds."""
     host = "win32" if is_windows(platform) else platform
-    out = [m for m in NETWORK_MODES if NETWORK_MODE_PLATFORM[m] in (None, host)]
+    out = [m for m in NETWORK_MODES if NETWORK_MODE_PLATFORM[m] in (None, host)
+           and network_mode_runs_on(m, platform, macos)]
     if current and current not in out:
         out.append(current)
     return out
 
 
-def network_labels_for_host(platform: str = HOST_PLATFORM, current: str | None = None) -> list[str]:
-    return [network_mode_label(m) for m in network_modes_for_host(platform, current)]
+def network_labels_for_host(platform: str = HOST_PLATFORM, current: str | None = None,
+                            macos: tuple[int, ...] | None = None) -> list[str]:
+    return [network_mode_label(m) for m in network_modes_for_host(platform, current, macos)]
 
 
 def default_ifname(mode: str, platform: str = HOST_PLATFORM) -> str:

@@ -912,10 +912,30 @@ class WindowsParity(unittest.TestCase):
             self.assertIn("coreaudio,id=snd", raw)
             self.assertNotIn("dsound", raw)
 
-        offered = model.network_modes_for_host("darwin")
+        offered = model.network_modes_for_host("darwin", macos=(15, 0))
         for present in ("vmnet-bridged", "vmnet-shared", "vmnet-host"):
             self.assertIn(present, offered)
         self.assertNotIn("tap", offered)
+
+    def test_bridged_needs_macos_10_15(self):
+        offered = paths.network_modes_for_host("darwin", macos=(10, 14))
+        self.assertNotIn("vmnet-bridged", offered)
+        for present in ("user", "vmnet-shared", "vmnet-host"):
+            self.assertIn(present, offered)
+        self.assertIn("vmnet-bridged",
+                      paths.network_modes_for_host("darwin", "vmnet-bridged", macos=(10, 14)))
+        self.assertIn("vmnet-bridged", paths.network_modes_for_host("darwin", macos=(10, 15)))
+
+        m = load_fixture("mac99-osx.json")
+        m.network.mode = "vmnet-bridged"
+        m.network.ifname = "en0"
+        errors, _ = model.validate(m, None, "darwin", check_files=False, macos=(10, 13))
+        self.assertTrue(any("needs macOS 10.15" in e for e in errors), errors)
+        errors, _ = model.validate(m, None, "darwin", check_files=False, macos=(11, 0))
+        self.assertFalse(any("needs macOS" in e for e in errors), errors)
+        m.network.mode = "vmnet-shared"
+        errors, _ = model.validate(m, None, "darwin", check_files=False, macos=(10, 13))
+        self.assertFalse(any("needs macOS" in e for e in errors), errors)
 
     def test_audio_backend_resolves_per_host(self):
         m = load_fixture("mac99-osx.json")
